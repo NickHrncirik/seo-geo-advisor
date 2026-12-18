@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SEO / GEO Advisor</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --faint: #94a3b8;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --good: #0f766e;
+      --good-bg: #f0fdfa;
+      --bad: #b42318;
+      --bad-bg: #fff1f2;
+      --warn: #92400e;
+      --warn-bg: #fffbeb;
+      --ai: #4338ca;
+      --ai-soft: #eef2ff;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+      --fast: 180ms;
+      --tab: 220ms;
+      --drawer: 240ms;
+      --count: 400ms;
+      --nav: 248px;
+      --top: 56px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+      font-feature-settings: "tnum" 1;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: var(--nav) 1fr; min-height: 100%; }
+    aside {
+      position: sticky; top: 0; height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 18px 12px 14px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+    .mark {
+      width: 22px; height: 22px; border-radius: 6px;
+      background: var(--ink);
+      position: relative;
+    }
+    .mark::after {
+      content: "";
+      position: absolute; left: 5px; right: 5px; top: 10px; height: 2px; background: #fff;
+    }
+    .brand b { display: block; font-size: 13px; letter-spacing: -0.01em; }
+    .brand span { display: block; color: var(--muted); font-size: 11px; }
+    .group { display: flex; flex-direction: column; gap: 2px; }
+    .group p {
+      margin: 0 8px 4px;
+      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--faint); font-weight: 600;
+    }
+    .nav-btn {
+      appearance: none; border: 0; background: transparent;
+      text-align: left; border-radius: 8px;
+      padding: 7px 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      color: var(--ink);
+      transition: background var(--fast) var(--ease);
+    }
+    .nav-btn:hover { background: #f1f5f9; }
+    .nav-btn.active { background: #f1f5f9; font-weight: 600; }
+    .badge, .chip {
+      font-size: 11px; font-weight: 600; line-height: 1;
+      border-radius: 999px; padding: 3px 6px;
+    }
+    .badge { background: var(--ink); color: #fff; }
+    .chip {
+      color: var(--ai); background: var(--ai-soft);
+      letter-spacing: 0.04em;
+    }
+    .workspace { min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+    header.top {
+      position: sticky; top: 0; z-index: 5;
+      height: var(--top);
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 20px;
+      background: rgba(248, 250, 252, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .domain, .period {
+      appearance: none; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 8px;
+      padding: 6px 10px; height: 34px;
+    }
+    .domain { font-weight: 600; }
+    .status { color: var(--muted); font-size: 12px; margin-right: auto; }
+    .status i {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--good); margin-right: 6px;
+    }
+    .ask {
+      appearance: none; border: 1px solid transparent; height: 34px; padding: 0 12px; border-radius: 8px;
+      color: var(--ai); font-weight: 600;
+      background:
+        linear-gradient(rgba(255,255,255,0.86), rgba(255,255,255,0.86)) padding-box,
+        linear-gradient(120deg, #818cf8, #38bdf8) border-box;
+      backdrop-filter: blur(12px);
+    }
+    .ask:active { transform: scale(0.98); }
+    main { padding: 20px 22px 64px; }
+    .view { animation: in var(--fast) var(--ease); }
+    @keyframes in { from { opacity: 0; } to { opacity: 1; } }
+    h1 { font-size: 20px; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 650; }
+    .glass {
+      background:
+        linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.78)) padding-box,
+        linear-gradient(120deg, rgba(129,140,248,0.9), rgba(56,189,248,0.75)) border-box;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+    }
+    .brief {
+      display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end;
+      padding: 18px 18px 16px; margin-bottom: 12px;
+    }
+    .brief .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ai); font-weight: 700; margin: 0 0 8px; }
+    .brief p { margin: 0; font-size: 16px; line-height: 1.45; max-width: 68ch; }
+    .brief .actions { display: flex; gap: 8px; }
+    .btn {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--surface);
+      border-radius: 8px; height: 34px; padding: 0 12px; font-weight: 600;
+      transition: transform 140ms var(--ease), background var(--fast) var(--ease);
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn:active { transform: scale(0.98); }
+    .btn.solid { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn.solid:hover { background: #1e293b; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 14px 14px 12px; min-height: 132px;
+    }
+    .kpis.enter .kpi { animation: rise 200ms var(--ease) both; }
+    .kpis.enter .kpi:nth-child(2) { animation-delay: 40ms; }
+    .kpis.enter .kpi:nth-child(3) { animation-delay: 80ms; }
+    .kpis.enter .kpi:nth-child(4) { animation-delay: 120ms; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .kpi .label { color: var(--muted); font-size: 12px; }
+    .kpi .value { font-size: 28px; letter-spacing: -0.03em; font-weight: 650; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .kpi .delta { font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .up { color: var(--good); }
+    .down { color: var(--bad); }
+    .kpi-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 8px; }
+    .ring { width: 44px; height: 44px; }
+    .engines { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: 10px; }
+    .engines div { display: grid; grid-template-columns: 72px 1fr 28px; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+    .engines i { display: block; height: 4px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .engines i b { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    }
+    .panel h2 {
+      margin: 0; padding: 12px 14px; font-size: 13px; font-weight: 650;
+      border-bottom: 1px solid var(--line);
+    }
+    .task {
+      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+      padding: 12px 14px; border-bottom: 1px solid var(--line);
+    }
+    .task:last-child { border-bottom: 0; }
+    .task h3 { margin: 0 0 2px; font-size: 14px; font-weight: 650; }
+    .url { color: var(--ai); font-size: 12px; background: none; border: 0; padding: 0; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pill { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 3px 8px; }
+    .pill.high { background: var(--bad-bg); color: var(--bad); }
+    .pill.mid { background: var(--warn-bg); color: var(--warn); }
+    .pill.low { background: #f1f5f9; color: #334155; }
+    .pill.ghost { background: transparent; border: 1px solid var(--line-strong); color: #334155; }
+    .reason { margin: 6px 0 0; color: #334155; font-size: 13px; }
+    .tabs {
+      position: relative; display: flex; gap: 4px; overflow: auto;
+      padding: 4px; margin-bottom: 12px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      width: max-content; max-width: 100%;
+    }
+    .glider {
+      position: absolute; top: 4px; left: 0; height: calc(100% - 8px);
+      background: #f1f5f9; border-radius: 7px;
+      transition: transform var(--tab) var(--ease), width var(--tab) var(--ease);
+      z-index: 0;
+    }
+    .tabs button {
+      position: relative; z-index: 1;
+      appearance: none; border: 0; background: transparent;
+      padding: 6px 10px; border-radius: 7px; color: var(--muted); white-space: nowrap;
+    }
+    .tabs button.on { color: var(--ink); font-weight: 650; }
+    .cards { display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px 14px;
+      display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start;
+    }
+    .card .acts { display: flex; gap: 6px; }
+    .split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(260px, 3fr); gap: 12px; align-items: start; }
+    .chat {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      min-height: 560px; display: flex; flex-direction: column;
+    }
+    .msgs { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 72ch; padding: 10px 12px; border-radius: 10px; }
+    .msg.me { align-self: flex-end; background: #f1f5f9; }
+    .msg.bot { background: var(--surface); border: 1px solid var(--line); }
+    .widget { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; background: #f8fafc; }
+    tr:last-child td { border-bottom: 0; }
+    .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+    .composer input, .side input, .pair input {
+      flex: 1; height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fff;
+    }
+    .prompts { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+    .prompts button {
+      appearance: none; background: var(--ai-soft); color: var(--ai);
+      border: 0; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+    }
+    .side { display: flex; flex-direction: column; gap: 8px; }
+    .side .panel { padding: 12px 14px; }
+    .side h2 { padding: 0 0 8px; border: 0; }
+    .side li { margin: 0 0 8px; list-style: none; }
+    .side ul { margin: 0; padding: 0; }
+    .side .k { display: block; color: var(--muted); font-size: 11px; }
+    .insight {
+      margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .insight b { color: var(--ai); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-bottom: 2px; }
+    .insight p { margin: 0; }
+    .chart { padding: 8px 8px 4px; }
+    .chart svg { width: 100%; height: auto; display: block; }
+    .legend { display: flex; gap: 14px; padding: 0 14px 12px; color: var(--muted); font-size: 12px; }
+    .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--ink); }
+    .swatch.mark { background: var(--ai); }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; }
+    .verified { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--good); background: var(--good-bg); border-radius: 999px; padding: 3px 7px; }
+    .estimate { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--warn); border: 1px dashed #d6b25e; border-radius: 999px; padding: 2px 7px; }
+    .est-card { border: 1px dashed #d6b25e; border-radius: 12px; background: #fffdf6; padding: 14px; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pair label, .side label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    .scrim {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(3px);
+      opacity: 0; pointer-events: none;
+      transition: opacity var(--drawer) var(--ease);
+      z-index: 20;
+    }
+    .scrim.on { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; height: 100vh; width: min(440px, 100%);
+      background: var(--surface); border-left: 1px solid var(--line);
+      transform: translateX(100%);
+      transition: transform var(--drawer) var(--ease);
+      z-index: 21; padding: 22px 20px 32px; overflow: auto;
+    }
+    .drawer.open { transform: none; }
+    .drawer h2 { margin: 8px 0; font-size: 20px; letter-spacing: -0.02em; }
+    .proposal {
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #f8fafc; margin: 10px 0;
+    }
+    .proposal span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .mini { display: flex; gap: 8px; margin-top: 12px; }
+    .mini input { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
+    .thread { margin-top: 8px; font-size: 13px; color: #334155; }
+    @media (max-width: 1100px) {
+      .kpis, .grid-2, .split, .pair { grid-template-columns: 1fr; }
+      .status { display: none; }
+    }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      aside { position: relative; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .group { flex-direction: row; flex-wrap: wrap; }
+      .brief { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div class="mark" aria-hidden="true"></div>
+        <div><b>Advisor</b><span>SEO a GEO</span></div>
+      </div>
+      <div id="nav"></div>
+    </aside>
+    <div class="workspace">
+      <header class="top">
+        <select class="domain" id="domain" aria-label="Projekt">
+          <option>zahradnedomceky.sk</option>
+          <option>altany.sk</option>
+        </select>
+        <select class="period" id="period" aria-label="Obdobie">
+          <option value="30">Posledných 30 dní</option>
+          <option value="prev">Predchádzajúcich 30 dní</option>
+        </select>
+        <div class="status"><i></i>GSC pripojené · Posledný crawl pred 2 h</div>
+        <button class="ask" type="button" id="askAi">Opýtať sa AI</button>
+      </header>
+      <main id="stage"></main>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+  <script>
+    const GROUPS = [
+      ["Denná práca", [
+        ["overview", "Prehľad"],
+        ["recs", "Moje odporúčania", "badge"],
+        ["chat", "AI konzultant"],
+      ]],
+      ["Výkon a dáta", [
+        ["results", "Výsledky"],
+        ["visibility", "Viditeľnosť vo vyhľadávaní"],
+        ["ai", "AI vyhľadávanie", "chip"],
+      ]],
+      ["Web a trh", [
+        ["content", "Obsah a stránky"],
+        ["tech", "Technické SEO"],
+        ["comp", "Konkurencia"],
+      ]],
+      ["Správa", [
+        ["history", "História a reporty"],
+        ["connect", "Prepojenia"],
+        ["settings", "Nastavenia projektu"],
+      ]],
+    ];
+
+    const recs = [
+      { id: 1, cat: "content", prio: "Vysoká", pot: "Vysoký", hard: "Stredná", status: "open", url: "/zahradne-domceky", problem: "Kategória stráca pozície na nákupných dopytoch", why: "Za 30 dní klesla z 6. na 12. miesto pre „záhradný domček 3×4“ a s ňou štyri produktové URL.", fix: "Doplňte porovnanie rozmerov, nosnosti a podlahy priamo do kategórie, nie do blogu.", h1: "Záhradné domčeky podľa rozmeru, materiálu a podlahy", topics: "tabuľka 2×2 až 4×5, nosnosť strechy, kotvenie, cena s montážou" },
+      { id: 2, cat: "tech", prio: "Vysoká", pot: "Stredný", hard: "Nízka", status: "open", url: "/prislusenstvo", problem: "Filtre končia na 37 adresách 404", why: "Starý parameter farby ostal v indexe a berie prekliky z príslušenstva.", fix: "Presmerujte mŕtve filtre na rodičovskú kategóriu a zrušte parameter v canonical.", h1: "Príslušenstvo k záhradným domčekom", topics: "podlahy, strešné krytiny, kotvy" },
+      { id: 3, cat: "ai", prio: "Vysoká", pot: "Vysoký", hard: "Stredná", status: "open", url: "/porovnanie", problem: "Pri otázke „ktorý domček kúpiť“ vás AI necituje", why: "Namerané odpovede citujú Hornbach a Mountfield. Vaša značka sa objavuje len pri montáži.", fix: "Stránka s rozhodovacími kritériami: rozmer, svah, povolenie, cena.", h1: "Ako vybrať záhradný domček", topics: "rozmer pozemku, ohlásenie stavby, drevo vs plech" },
+      { id: 4, cat: "kw", prio: "Stredná", pot: "Vysoký", hard: "Stredná", status: "open", url: "bez stránky", problem: "„záhradný domček s podlahou“ nemá vlastnú URL", why: "Dopyt sedí na kategóriu, ktorá hovorí o všetkých domčekoch naraz.", fix: "Samostatná podkategória a interný odkaz z hlavnej kategórie.", h1: "Záhradné domčeky s podlahou", topics: "impregnácia, hrúbka dosky, izolácia" },
+      { id: 5, cat: "comp", prio: "Stredná", pot: "Stredný", hard: "Vysoká", status: "open", url: "/navody/montaz", problem: "Konkurencia má video montáže, vy len text", why: "Mountfield drží video na rovnakom dopyte, kde ste sa posunuli na 4. miesto.", fix: "Doplňte časozber a zoznam náradia k existujúcemu návodu. Text nemažte.", h1: "Montáž záhradného domčeka krok za krokom", topics: "čas, náradie, kotvenie na svahu" },
+      { id: 6, cat: "content", prio: "Nízka", pot: "Nízky", hard: "Nízka", status: "done", url: "/magazin/dotacie", problem: "Čísla o dotáciách sú z roku 2019", why: "Stránka ešte má zobrazenia, ale odpoveď je neaktuálna.", fix: "Buď rok 2026 a zdroj, alebo stránku stiahnite z indexu.", h1: "Dotácie na záhradné stavby v roku 2026", topics: "zdroj, suma, podmienky" },
+    ];
+
+    let period = "30";
+    let domain = "zahradnedomceky.sk";
+    let recFilter = "all";
+    let route = "overview";
+    const chat = [{ who: "bot", text: "Mám kontext projektu zahradnedomceky.sk: Search Console za 30 dní, crawl spred dvoch hodín a otvorené odporúčania. Pýtajte sa na konkrétnu URL alebo zmenu." }];
+
+    const periods = {
+      "30": { health: 78, healthD: "+4 body", clicks: 42850, clicksD: "−3,2 %", clicksDown: true, pos: 14.2, posD: "+1,4 pozície", geo: 34 },
+      prev: { health: 74, healthD: "+1 bod", clicks: 44280, clicksD: "+1,1 %", clicksDown: false, pos: 15.6, posD: "−0,4 pozície", geo: 29 },
+    };
+
+    const navRoot = document.getElementById("nav");
+    GROUPS.forEach(([title, items]) => {
+      const g = document.createElement("div");
+      g.className = "group";
+      g.innerHTML = `<p>${title}</p>`;
+      items.forEach(([id, label, kind]) => {
+        const b = document.createElement("button");
+        b.className = "nav-btn";
+        b.dataset.id = id;
+        b.innerHTML = `<span>${label}</span>${kind === "badge" ? `<span class="badge" id="openBadge"></span>` : kind === "chip" ? `<span class="chip">GEO</span>` : ""}`;
+        b.onclick = () => show(id);
+        g.appendChild(b);
+      });
+      navRoot.appendChild(g);
+    });
+
+    document.getElementById("askAi").onclick = () => show("chat");
+    document.getElementById("period").onchange = (e) => { period = e.target.value; show(route); };
+    document.getElementById("domain").onchange = (e) => { domain = e.target.value; show(route); };
+
+    function working(r) { return r.status === "open" || r.status === "accepted"; }
+    function openCount() { return recs.filter(working).length; }
+    function pill(kind, label) {
+      const map = { "Vysoká": "high", "Vysoký": "high", "Stredná": "mid", "Stredný": "mid", "Nízka": "low", "Nízky": "low" };
+      return `<span class="pill ${map[label] || "low"}">${kind}: ${label}</span>`;
+    }
+    function fmt(n) { return Math.round(n).toLocaleString("sk-SK"); }
+
+    function countUp(root) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      root.querySelectorAll("[data-to]").forEach(el => {
+        const to = Number(el.dataset.to);
+        const dec = Number(el.dataset.dec || 0);
+        const t0 = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / 400);
+          const e = 1 - Math.pow(1 - p, 3);
+          const v = to * e;
+          el.textContent = dec ? v.toFixed(dec).replace(".", ",") : fmt(v);
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    function head(title) { return `<h1>${title}</h1>`; }
+
+    const views = {
+      overview() {
+        const m = periods[period];
+        const top = recs.filter(working).slice(0, 3);
+        const site = domain.replace(".sk", "");
+        return `
+          <section class="glass brief">
+            <div>
+              <p class="k">Zhrnutie za obdobie · ${site}</p>
+              <p>Za posledných 30 dní ste stratili organickú návštevnosť na 5 dôležitých stránkach (−14&nbsp;%). Najväčší potenciál je v kategórii /zahradne-domceky. Odporúčame začať jej optimalizáciou, nie plošnou úpravou blogu.</p>
+            </div>
+            <div class="actions">
+              <button class="btn solid" type="button" data-go="recs">Zobraziť riešenie</button>
+              <button class="btn" type="button" data-go="chat">Rozobrať s AI konzultantom</button>
+            </div>
+          </section>
+          <div class="kpis enter">
+            <article class="kpi">
+              <div class="label">SEO zdravie webu</div>
+              <div class="kpi-foot">
+                <div>
+                  <div class="value"><span data-to="${m.health}">0</span><span style="font-size:16px;color:#64748b"> / 100</span></div>
+                  <div class="delta up">${m.healthD}</div>
+                </div>
+                <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+                  <circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="3"></circle>
+                  <circle cx="18" cy="18" r="14" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"
+                    stroke-dasharray="${m.health * 0.88} 100" transform="rotate(-90 18 18)"></circle>
+                </svg>
+              </div>
+            </article>
+            <article class="kpi">
+              <div class="label">Organická návštevnosť</div>
+              <div class="value" data-to="${m.clicks}">0</div>
+              <div class="delta ${m.clicksDown ? "down" : "up"}">${m.clicksD} kliknutí</div>
+              <svg viewBox="0 0 120 28" width="120" height="28" aria-hidden="true">
+                <polyline fill="none" stroke="#0f172a" stroke-width="1.5" points="0,8 16,10 32,9 48,14 64,13 80,18 96,22 120,20"></polyline>
+              </svg>
+            </article>
+            <article class="kpi">
+              <div class="label">Pozície a viditeľnosť</div>
+              <div class="value" data-to="${m.pos}" data-dec="1">0</div>
+              <div class="delta up">${m.posD} lepšie</div>
+            </article>
+            <article class="kpi">
+              <div class="label">AI viditeľnosť · namerané</div>
+              <div class="value"><span data-to="${m.geo}">0</span><span style="font-size:16px;color:#64748b"> %</span></div>
+              <div class="engines">
+                <div>ChatGPT<i><b style="width:41%"></b></i>41</div>
+                <div>Gemini<i><b style="width:28%"></b></i>28</div>
+                <div>Perplexity<i><b style="width:22%"></b></i>22</div>
+              </div>
+            </article>
+          </div>
+          <section class="panel">
+            <h2>Tri úlohy s najvyššou prioritou</h2>
+            ${top.map(r => `
+              <div class="task">
+                <div>
+                  <h3>${r.problem}</h3>
+                  <button class="url" type="button" data-rec="${r.id}">${r.url}</button>
+                  <div class="meta">${pill("Priorita", r.prio)}${pill("Potenciál", r.pot)}<span class="pill ghost">Náročnosť: ${r.hard}</span></div>
+                </div>
+                <button class="btn" type="button" data-rec="${r.id}">Detail a riešenie</button>
+              </div>`).join("")}
+          </section>`;
+      },
+      recs() {
+        const map = {
+          all: working,
+          prio: r => r.prio === "Vysoká" && working(r),
+          content: r => r.cat === "content" && working(r),
+          tech: r => r.cat === "tech" && working(r),
+          kw: r => r.cat === "kw" && working(r),
+          comp: r => r.cat === "comp" && working(r),
+          ai: r => r.cat === "ai" && working(r),
+          done: r => r.status === "done" || r.status === "rej",
+        };
+        const tabs = [["all","Všetky"],["prio","Prioritné"],["content","Obsahové"],["tech","Technické"],["kw","Kľúčové slová"],["comp","Konkurencia"],["ai","AI vyhľadávanie"],["done","Dokončené / odmietnuté"]];
+        const rows = recs.filter(map[recFilter] || map.all);
+        return head("Moje odporúčania") + `
+          <div class="tabs" id="tabs">
+            <span class="glider" id="glider"></span>
+            ${tabs.map(([k,l]) => `<button type="button" data-f="${k}" class="${recFilter===k?"on":""}">${l}</button>`).join("")}
+          </div>
+          <div class="cards">
+            ${rows.map(r => `
+              <article class="card">
+                <div>
+                  <h3 style="margin:0 0 2px;font-size:14px">${r.problem}</h3>
+                  <button class="url" type="button" data-rec="${r.id}">${r.url}</button>
+                  <div class="meta">${pill("Priorita", r.prio)}${pill("Potenciál", r.pot)}<span class="pill ghost">Náročnosť: ${r.hard}</span></div>
+                  <p class="reason"><b>Dôvod.</b> ${r.why}</p>
+                  <p class="reason"><b>Riešenie.</b> ${r.fix}</p>
+                </div>
+                <div class="acts">
+                  <button class="btn solid" type="button" data-set="accepted" data-id="${r.id}">${r.status === "accepted" ? "Prijatá" : "Prijať úlohu"}</button>
+                  <button class="btn" type="button" data-set="done" data-id="${r.id}">Dokončené</button>
+                  <button class="btn" type="button" data-set="rej" data-id="${r.id}">Odmietnuť</button>
+                </div>
+              </article>`).join("") || `<p class="note">V tomto filtri nič nie je.</p>`}
+          </div>`;
+      },
+      chat() {
+        const prompts = ["Prečo mi klesla návštevnosť?","Priprav 3-mesačnú stratégiu","Čo robí konkurencia lepšie?"];
+        return head("AI konzultant") + `
+          <div class="split">
+            <section class="chat">
+              <div class="msgs" id="msgs">${chat.map(renderMsg).join("")}</div>
+              <div class="prompts">${prompts.map(q => `<button type="button" data-q="${q}">${q}</button>`).join("")}</div>
+              <form class="composer" id="ask"><input name="q" placeholder="Otázka k ${domain}" /><button class="btn solid" type="submit">Poslať</button></form>
+            </section>
+            <aside class="side">
+              <div class="panel">
+                <h2>Z čoho AI čerpá</h2>
+                <ul>
+                  <li><span class="k">Projekt</span>${domain}</li>
+                  <li><span class="k">Aktívne dáta</span>GSC, ${period === "30" ? "posledných 30 dní" : "predchádzajúcich 30 dní"}</li>
+                  <li><span class="k">Crawl</span>pred 2 hodinami, 1 402 URL</li>
+                  <li><span class="k">Otvorené úlohy</span>${openCount()}</li>
+                  <li><span class="k">Segment</span>Dom a záhrada</li>
+                </ul>
+              </div>
+              <div class="glass" style="padding:12px 14px">
+                <p class="k" style="margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ai);font-weight:700">Kontext, nie dohad</p>
+                <p style="margin:0">Odpoveď sa viaže na namerané kliky, pozície a crawl. Odhad trhu je v sekcii AI vyhľadávanie označený zvlášť.</p>
+              </div>
+            </aside>
+          </div>`;
+      },
+      results() {
+        return head("Výsledky") + `
+          <div class="glass insight"><div><b>Prečo sa to stalo</b><p>Po úprave návodu (11. 12., označené ako dokončené) stúpli značkové dopyty. Pokles kategórie s tým nesúvisí. Ide o stratu pozície na „záhradný domček 3×4“ voči Hornbachu.</p></div></div>
+          <section class="panel">
+            <h2>Kliky z vyhľadávania</h2>
+            <div class="chart">${chart()}</div>
+            <div class="legend"><span><i class="swatch"></i>Kliky</span><span><i class="swatch mark"></i>11. 12. úloha označená ako dokončená</span></div>
+          </section>
+          <div class="kpis" style="margin-top:12px">
+            <article class="kpi"><div class="label">Kliky</div><div class="value">18&nbsp;420</div><div class="delta down">−11 %</div></article>
+            <article class="kpi"><div class="label">Zobrazenia</div><div class="value">402k</div><div class="delta down">−6 %</div></article>
+            <article class="kpi"><div class="label">Priemerná pozícia</div><div class="value">14,2</div><div class="delta up">o 1,4 lepšie</div></article>
+            <article class="kpi"><div class="label">Konverzie</div><div class="value">214</div><div class="delta">GA4, ukážka</div></article>
+          </div>`;
+      },
+      visibility() {
+        return head("Viditeľnosť vo vyhľadávaní") + `
+          <div class="glass insight"><div><b>Čo z toho vyplýva</b><p>Návod sa zlepšil v deň, keď ste úlohu uzavreli. Kategória a štyri nákupné dopyty klesli nezávisle od toho. Štrnásť dopytov v prvej dvadsiatke nemá vlastnú stránku.</p></div></div>
+          <section class="panel">
+            <h2>Kľúčové slová</h2>
+            <table>
+              <thead><tr><th>Slovo</th><th>Pozícia</th><th>Zmena</th><th>Zámer</th><th>URL</th></tr></thead>
+              <tbody>
+                <tr><td>záhradný domček</td><td>7</td><td class="down">−3</td><td>nákup</td><td>/zahradne-domceky</td></tr>
+                <tr><td>záhradný domček 3×4</td><td>12</td><td class="down">−6</td><td>nákup</td><td>/zahradne-domceky</td></tr>
+                <tr><td>montáž záhradného domčeka</td><td>4</td><td class="up">+8</td><td>návod</td><td>/navody/montaz</td></tr>
+                <tr><td>záhradný domček cena</td><td>—</td><td>medzera</td><td>porovnanie</td><td>bez stránky</td></tr>
+                <tr><td>domček s podlahou</td><td>19</td><td class="down">−4</td><td>nákup</td><td>kanibalizácia blog + kategória</td></tr>
+              </tbody>
+            </table>
+          </section>`;
+      },
+      content() {
+        const rows = [
+          ["/zahradne-domceky","Tenký text, chýba porovnanie rozmerov","vysoký","1"],
+          ["/prislusenstvo","Prekrýva sa s filtrami","stredný","2"],
+          ["/navody/montaz","Dá sa citovať, držte ho aktuálny","nízky",""],
+          ["/magazin/dotacie","Čísla z roku 2019","nízky","6"],
+        ];
+        return head("Obsah a stránky") + `<section class="panel"><h2>Štyri URL, nie celý web</h2><table>
+          <thead><tr><th>URL</th><th>Zistenie</th><th>Potenciál</th><th></th></tr></thead>
+          <tbody>${rows.map(([u,n,p,id]) => `<tr><td>${u}</td><td>${n}</td><td>${p}</td><td>${id ? `<button class="btn" type="button" data-rec="${id}">Riešenie</button>` : ""}</td></tr>`).join("")}</tbody>
+        </table></section>`;
+      },
+      tech() {
+        const items = [
+          ["Indexácia","1 284 z 1 402 URL","22 kategórií s návštevnosťou má noindex. Overte, či je to zámer filtra, nie omyl šablóny."],
+          ["Chybové adresy","37 URL","Starý filter farby. Presmerujte na rodiča kategórie, inak ostanú v reporte ďalší crawl."],
+          ["Rýchlosť","LCP 2,8 s","Najprv obrázky v kategóriách. Blog počká, lebo nenesie nákupné dopyty."],
+          ["Canonical","12 konfliktov","Parameter radenia tvorí duplicitu. Jedna kanonická URL na kategóriu."],
+        ];
+        return head("Technické SEO") + `<section class="panel"><table>
+          <thead><tr><th>Oblasť</th><th>Stav</th><th>Čo s tým</th></tr></thead>
+          <tbody>${items.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody>
+        </table></section>`;
+      },
+      comp() {
+        return head("Konkurencia") + `
+          <div class="glass insight"><div><b>Tri rozdiely</b><p>Hornbach má úplné parametre v tabuľke. Mountfield má video montáže. Nový obchod za šesť týždňov spustil štrnásť stránok podľa rozmeru.</p></div></div>
+          <div class="grid-2">
+            <section class="panel"><h2>Podiel zobrazení v segmente</h2>
+              <table><thead><tr><th>Web</th><th>Podiel</th></tr></thead><tbody>
+                <tr><td>${domain}</td><td>42 %</td></tr>
+                <tr><td>hornbach.sk</td><td>88 %</td></tr>
+                <tr><td>mountfield.sk</td><td>71 %</td></tr>
+              </tbody></table>
+            </section>
+            <section class="panel"><h2>Slová, ktoré majú oni</h2>
+              <table><tbody>
+                <tr><td>záhradný domček s podlahou</td></tr>
+                <tr><td>drevený domček na náradie</td></tr>
+                <tr><td>montáž na svah</td></tr>
+              </tbody></table>
+            </section>
+          </div>`;
+      },
+      ai() {
+        return head("AI vyhľadávanie") + `
+          <div class="grid-2">
+            <section class="panel" style="padding:0">
+              <h2 style="display:flex;justify-content:space-between;align-items:center">Namerané dáta <span class="verified">Verified prompt data</span></h2>
+              <table>
+                <thead><tr><th>Otázka</th><th>Značka</th><th>Kto je citovaný</th></tr></thead>
+                <tbody>
+                  <tr><td>Ako zmontovať záhradný domček</td><td class="up">áno</td><td>/navody/montaz</td></tr>
+                  <tr><td>Ktorý záhradný domček kúpiť</td><td class="down">nie</td><td>hornbach.sk, mountfield.sk</td></tr>
+                  <tr><td>Domček 3×4 cena</td><td class="down">nie</td><td>heureka.sk</td></tr>
+                  <tr><td>Treba ohlásenie stavby</td><td>čiastočne</td><td>cudzí magazín</td></tr>
+                </tbody>
+              </table>
+            </section>
+            <div class="est-card">
+              <span class="estimate">AI odhad</span>
+              <p>Z pozícií v klasickom vyhľadávaní odhadujeme medzeru pri rozhodovacích otázkach. Toto číslo nie je nameraná citácia. Pokrytie témy „kúpa“ vychádza na 2 z 10 očakávaných podtém.</p>
+            </div>
+          </div>
+          <section class="panel" style="margin-top:12px">
+            <h2>Matica citácií</h2>
+            <table>
+              <thead><tr><th>Zdroj</th><th>Motor</th><th>Počet otázok</th><th>Typ</th></tr></thead>
+              <tbody>
+                <tr><td>/navody/montaz</td><td>ChatGPT, Perplexity</td><td>6</td><td><span class="verified">Namerané</span></td></tr>
+                <tr><td>hornbach.sk/domceky</td><td>ChatGPT, Gemini</td><td>11</td><td><span class="verified">Namerané</span></td></tr>
+                <tr><td>celá téma kúpa</td><td>—</td><td>2 / 10 podtém</td><td><span class="estimate">Odhad</span></td></tr>
+              </tbody>
+            </table>
+          </section>`;
+      },
+      history() {
+        return head("História a reporty") + `
+          <section class="panel"><table>
+            <thead><tr><th>Deň</th><th>Udalosť</th><th>Dôsledok</th></tr></thead>
+            <tbody>
+              <tr><td>15. 12.</td><td>Týždenný report</td><td>pripravený, ešte neodoslaný</td></tr>
+              <tr><td>11. 12.</td><td>Úloha o dotáciách dokončená</td><td>značka v grafe výsledkov</td></tr>
+              <tr><td>10. 12.</td><td>Crawl</td><td>37 nových adries 404</td></tr>
+            </tbody>
+          </table></section>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn" type="button">Export PDF</button>
+            <button class="btn" type="button">Poslať e-mailom</button>
+          </div>
+          <p class="note">Export zatiaľ súbor nevytvorí. Záznam slúži ako ukážka väzby úlohy na graf.</p>`;
+      },
+      connect() {
+        const rows = [
+          ["Google Search Console","pripojené","kliknutia, dopyty, stránky"],
+          ["Vlastný crawl","beh pred 2 h","indexácia, 404, canonical"],
+          ["Google Analytics 4","ďalší krok","konverzie zatiaľ ukážkové"],
+          ["Google Business Profile","nepripojené","lokálne dopyty"],
+        ];
+        return head("Prepojenia") + `<section class="panel"><table>
+          <thead><tr><th>Zdroj</th><th>Stav</th><th>Čo z neho čítame</th></tr></thead>
+          <tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody>
+        </table></section>`;
+      },
+      settings() {
+        const fields = [["Doména", domain],["Krajina a jazyk","Slovensko, slovenčina"],["Segment","Dom a záhrada"],["Obchodný cieľ","predaj kategórie domčeky"],["Prioritné kategórie","záhradné domčeky, montáž"],["Rytmus analýz","raz za týždeň"]];
+        return head("Nastavenia projektu") + `
+          <p class="note" style="margin-top:0">Toto je znalostná báza poradcu. Polia sa zatiaľ neukladajú.</p>
+          <div class="pair">${fields.map(([l,v]) => `<label>${l}<input value="${v.replaceAll('"','')}" /></label>`).join("")}</div>`;
+      },
+    };
+
+    function chart() {
+      return `<svg viewBox="0 0 640 168" role="img" aria-label="Kliky za 30 dní so značkou 11. decembra">
+        <line x1="24" y1="20" x2="24" y2="132" stroke="#e2e8f0"/>
+        <line x1="24" y1="132" x2="620" y2="132" stroke="#e2e8f0"/>
+        <polyline fill="none" stroke="#0f172a" stroke-width="1.75" points="24,40 80,46 140,44 200,58 260,70 320,66 380,88 440,96 500,90 560,102 616,98"/>
+        <line x1="380" y1="16" x2="380" y2="132" stroke="#4338ca" stroke-dasharray="3 3"/>
+        <text x="386" y="14" fill="#4338ca" font-size="11">11. 12. dokončené</text>
+        <text x="24" y="154" fill="#64748b" font-size="11">1. 12.</text>
+        <text x="560" y="154" fill="#64748b" font-size="11">30. 12.</text>
+      </svg>`;
+    }
+
+    function renderMsg(m) {
+      const widget = m.widget ? `<div class="widget"><table><thead><tr><th>URL</th><th>Zmena klikov</th></tr></thead><tbody>${m.widget.rows.map(r => `<tr><td>${r[0]}</td><td class="down">${r[1]}</td></tr>`).join("")}</tbody></table></div><div style="margin-top:8px"><button class="btn" type="button" data-add="1">Pridať do Mojich odporúčaní</button></div>` : "";
+      return `<div class="msg ${m.who}">${m.text}${widget}</div>`;
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("scrim").classList.remove("on");
+      document.getElementById("drawer").setAttribute("aria-hidden", "true");
+    }
+
+    function show(id) {
+      if (!views[id]) id = "overview";
+      route = id;
+      closeDrawer();
+      history.replaceState(null, "", "#" + id);
+      document.getElementById("openBadge").textContent = String(openCount());
+      navRoot.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+      const stage = document.getElementById("stage");
+      stage.innerHTML = `<div class="view">${views[id]()}</div>`;
+      bind(id);
+      if (id === "overview") countUp(stage);
+    }
+
+    function bind(id) {
+      document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+      document.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => openRec(+b.dataset.rec));
+      if (id === "recs") {
+        document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { recFilter = b.dataset.f; show("recs"); });
+        requestAnimationFrame(placeGlider);
+        document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
+          const r = recs.find(x => x.id === +b.dataset.id);
+          r.status = b.dataset.set;
+          show("recs");
+        });
+        placeGlider();
+      }
+      if (id === "chat") {
+        document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q));
+        document.getElementById("ask").onsubmit = (e) => { e.preventDefault(); ask(new FormData(e.target).get("q")); };
+        const box = document.getElementById("msgs");
+        box.scrollTop = box.scrollHeight;
+        const add = document.querySelector("[data-add]");
+        if (add) add.onclick = () => { recFilter = "prio"; show("recs"); };
+      }
+    }
+
+    function placeGlider() {
+      const on = document.querySelector("#tabs button.on");
+      const g = document.getElementById("glider");
+      if (!on || !g) return;
+      g.style.width = on.offsetWidth + "px";
+      g.style.transform = `translateX(${on.offsetLeft}px)`;
+    }
+
+    function openRec(id) {
+      const r = recs.find(x => x.id === id);
+      if (!r) return;
+      const d = document.getElementById("drawer");
+      const s = document.getElementById("scrim");
+      d.classList.add("open");
+      s.classList.add("on");
+      d.setAttribute("aria-hidden", "false");
+      d.innerHTML = `
+        <p class="k" style="margin:0;color:#4338ca;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700">Úloha ${String(r.id).padStart(2,"0")}</p>
+        <h2>${r.problem}</h2>
+        <p style="margin:0;color:#64748b">${r.url} · ${domain}</p>
+        <div class="meta">${pill("Priorita", r.prio)}${pill("Potenciál", r.pot)}<span class="pill ghost">Náročnosť: ${r.hard}</span></div>
+        <p>${r.why}</p>
+        <p><b>Postup.</b> ${r.fix}</p>
+        <div class="proposal"><span>Návrh H1</span>${r.h1}</div>
+        <div class="proposal"><span>Chýbajúce podtémy</span>${r.topics}</div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn solid" type="button" data-s="accepted">Prijať úlohu</button>
+          <button class="btn" type="button" data-s="done">Dokončené</button>
+          <button class="btn" type="button" data-s="rej">Odmietnuť</button>
+        </div>
+        <form class="mini" id="mini"><input name="q" placeholder="Spýtať sa na túto úlohu" /><button class="btn" type="submit">Poslať</button></form>
+        <div class="thread" id="thread"></div>`;
+      const close = closeDrawer;
+      s.onclick = close;
+      d.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+        r.status = b.dataset.s;
+        close();
+        show(route === "overview" ? "overview" : "recs");
+      });
+      d.querySelector("#mini").onsubmit = (e) => {
+        e.preventDefault();
+        const q = new FormData(e.target).get("q");
+        if (!String(q || "").trim()) return;
+        document.getElementById("thread").textContent = "Pri tejto URL by som neriešil celý web. " + r.fix;
+        e.target.reset();
+      };
+    }
+
+    function reply(q) {
+      const known = {
+        "Prečo mi klesla návštevnosť?": {
+          text: "Pokles sedia na päť URL okolo kategórie domčekov, nie na celý web. Návod montáže v tom istom okne narástol.",
+          widget: { rows: [["/zahradne-domceky","−14 %"],["/prislusenstvo","−22 %"],["/produkt/3x4","−9 %"],["/produkt/4x5","−11 %"],["/magazin/vyber","−6 %"]] },
+        },
+        "Priprav 3-mesačnú stratégiu": { text: "Mesiac 1: kategória a mŕtve filtre. Mesiac 2: stránky podľa rozmeru. Mesiac 3: citovateľné porovnanie a interné odkazy z návodu." },
+        "Čo robí konkurencia lepšie?": { text: "Hornbach má parametre v tabuľke, Mountfield video montáže, nový obchod samostatnú URL pre každý rozmer. Vy máte silný návod a slabú nákupnú kategóriu." },
+      };
+      return known[q] || { text: "Viažem to na otvorené úlohy " + domain + ". Doplňte URL alebo metriku, ktorú chcete rozobrať." };
+    }
+
+    function ask(q) {
+      q = String(q || "").trim();
+      if (!q) return;
+      chat.push({ who: "me", text: q }, { who: "bot", ...reply(q) });
+      show("chat");
+    }
+
+    const start = location.hash.slice(1);
+    show(views[start] ? start : "overview");
+    window.addEventListener("resize", placeGlider);
+  </script>
+</body>
+</html>
